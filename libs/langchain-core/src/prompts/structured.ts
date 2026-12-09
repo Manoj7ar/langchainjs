@@ -76,7 +76,12 @@ export class StructuredPrompt<
     coerceable: RunnableLike<ChatPromptValueInterface, NewRunOutput>
   ): Runnable<RunInput, Exclude<NewRunOutput, Error>, RunnableConfig> {
     if (isWithStructuredOutput(coerceable)) {
-      return super.pipe(coerceable.withStructuredOutput(this.schema));
+      return super.pipe(
+        coerceable.withStructuredOutput(
+          this.schema,
+          ...(this.method ? [{ method: this.method }] : [])
+        )
+      );
     }
 
     if (

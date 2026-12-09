@@ -1,6 +1,6 @@
 /* oxlint-disable @typescript-eslint/no-explicit-any */
 import { ZodType, ZodTypeDef } from "zod/v3";
-import { test, expect } from "vitest";
+import { test, expect, vi } from "vitest";
 import {
   StructuredOutputMethodParams,
   StructuredOutputMethodOptions,
@@ -103,4 +103,31 @@ test("Test format", async () => {
   const chainWithBoundModel = prompt.pipe(boundModel);
 
   await expect(chainWithBoundModel.invoke({})).resolves.toEqual(schema);
+});
+
+test("passes the method to withStructuredOutput", async () => {
+  const schema = {
+    name: "yo",
+    description: "a structured output",
+    parameters: {
+      name: { type: "string" },
+    },
+  };
+  const prompt = StructuredPrompt.fromMessagesAndSchema(
+    [["human", "I'm very structured, how about you?"]],
+    schema,
+    "jsonMode"
+  );
+  const model = new FakeStructuredChatModel({ responses: [] });
+  const withStructuredOutput = vi.spyOn(model, "withStructuredOutput");
+
+  await expect(prompt.pipe(model).invoke({})).resolves.toEqual(schema);
+  await expect(
+    prompt.pipe(model.withConfig({ runName: "boundModel" })).invoke({})
+  ).resolves.toEqual(schema);
+
+  expect(withStructuredOutput.mock.calls).toEqual([
+    [schema, { method: "jsonMode" }],
+    [schema, { method: "jsonMode" }],
+  ]);
 });
