@@ -140,17 +140,18 @@ export class ImagePromptTemplate<
   async format<FormatOutput = ImageContent>(
     values: TypedPromptInputValues<RunInput>
   ): Promise<FormatOutput> {
+    const allValues = await this.mergePartialAndUserVariables(values);
     // oxlint-disable-next-line @typescript-eslint/no-explicit-any
     const formatted: Record<string, any> = {};
     for (const [key, value] of Object.entries(this.template)) {
       if (typeof value === "string") {
-        formatted[key] = renderTemplate(value, this.templateFormat, values);
+        formatted[key] = renderTemplate(value, this.templateFormat, allValues);
       } else {
         formatted[key] = value;
       }
     }
-    const url = values.url || formatted.url;
-    const detail = values.detail || formatted.detail;
+    const url = allValues.url || formatted.url;
+    const detail = allValues.detail || formatted.detail;
     if (!url) {
       throw new Error("Must provide either an image URL.");
     }
